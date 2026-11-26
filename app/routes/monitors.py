@@ -1,5 +1,6 @@
 from fastapi import APIRouter, Depends, HTTPException, Query
-from app.schemas.monitor import MonitorCreate, MonitorRead
+from pydantic import ValidationError
+from app.schemas.monitor import MonitorCreate, MonitorRead, MonitorUpdate
 from app.db.session import get_db
 from sqlalchemy.orm import Session
 from sqlalchemy import select
@@ -43,4 +44,42 @@ def read_monitor(monitor_id : int,  db:Annotated[Session, Depends(get_db)]):
     monitor = db.get(Monitor, monitor_id)
     if monitor is None: 
         raise HTTPException(404, detail = "Monitor not found")
+    return monitor
+
+
+
+@router.patch("/monitors/{monitor_id}", response_model= MonitorRead)
+def update_monitor(monitor_id : int, monitor_in : MonitorUpdate,  db:Annotated[Session, Depends(get_db)]):
+    monitor = db.get(Monitor, monitor_id)
+    if monitor is None: 
+        raise HTTPException(404, detail = "Monitor not found")
+
+    stored_values = {
+        "name":monitor.name,
+        "url": monitor.url,
+        "check_interval_seconds": monitor.check_interval_seconds,
+        "timeout_seconds": monitor.timeout_seconds,
+        "expected_status_code": monitor.expected_status_code,
+        "is_enabled": monitor.is_enabled
+    }
+
+    # requested changes
+    requested_changes = monitor_in.model_dump(exclude_unset = True)
+
+    stored_values.update(requested_changes)
+    try:
+        validated_model = MonitorCreate.model_validate(stored_values)
+
+    except ValidationError:
+        raise HTTPException(422, detail = "Update would result in an invalid monitor configuration.")
+
+    for key in requested_changes:
+        attr = getattr(validated_model, key)
+        if key == "url":
+            attr = str(attr)
+        setattr(monitor, key, attr)
+
+    db.commit()
+    db.refresh(monitor)
+    
     return monitor

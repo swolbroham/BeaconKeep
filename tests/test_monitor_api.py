@@ -338,3 +338,18 @@ def test_list_monitors_uses_default_limit(client, db_session, empty_monitor_tabl
     sorted_expected_ids = sorted([monitor.id for monitor in monitors[0:10]])
     actual_ids = [monitor['id'] for monitor in body]
     assert actual_ids == sorted_expected_ids
+
+
+# ------------------------------------------------------------------------------------
+## Testing patch behaviors from update_monitor
+# ------------------------------------------------------------------------------------
+
+def test_update_monitor_changes_only_supplied_fields(client, db_session):
+    assert False
+
+def test_update_monitor_rejects_conflicting_configuration(client, db_session):
+    assert False
+
+def test_update_monitor_returns_404_when_missing(client, db_session):
+    assert False
+

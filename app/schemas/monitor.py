@@ -47,3 +47,31 @@ class MonitorRead(BaseModel):
     expected_status_code : int
     is_enabled : bool
     model_config = ConfigDict(from_attributes = True)
+
+
+class MonitorUpdate(BaseModel):
+    name : str | None = Field(default = None, max_length=64)
+    url : HttpUrl | None = None
+    check_interval_seconds : int | None = Field(default = None, ge=5, le=3600)
+    timeout_seconds : int | None = Field(default = None, ge=1)
+    expected_status_code : int | None = Field(default = None, ge = 200, le = 599)
+    is_enabled : bool | None = Field(default = None)
+    @field_validator('name', mode='before')
+    @classmethod
+    def ensure_name(cls, value : Any) -> Any:
+        if value is None:
+            return None
+        if isinstance(value, str):
+            value = value.strip()
+            if not value:
+                return None
+            return value
+        return value
+
+    @field_validator('url', 'check_interval_seconds', 'timeout_seconds', 'expected_status_code', 'is_enabled', mode='before')
+    @classmethod
+    def reject_null_values(cls, value: Any) -> Any:
+        if value is None:
+            raise ValueError("Field must not be null")
+        return value
+        
