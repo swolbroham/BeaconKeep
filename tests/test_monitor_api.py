@@ -345,7 +345,37 @@ def test_list_monitors_uses_default_limit(client, db_session, empty_monitor_tabl
 # ------------------------------------------------------------------------------------
 
 def test_update_monitor_changes_only_supplied_fields(client, db_session):
-    assert False
+    # Arrange - Set a monitor in the db
+    monitor_data = {        "url": "https://example.com/payments/health",
+    "name": "Payments API",
+    "check_interval_seconds": 120,
+    "timeout_seconds": 10,
+    "expected_status_code": 204,
+    "is_enabled": False
+    }
+    monitor = Monitor(**monitor_data)
+    db_session.add(monitor)
+    db_session.flush()
+    payload = {
+        "is_enabled" : True
+    }
+    expected_id = monitor.id
+    # Act - Send a patch to update the current monitor data/information
+    response = client.patch(f"/monitors/{monitor.id}",json = payload)
+
+    # Assert - Test for change while others still retaining the same information
+    assert response.status_code == 200
+    db_session.refresh(monitor)
+    body = response.json()
+    assert body['id'] == expected_id
+    assert body['url'] == monitor_data['url']
+    assert body['name'] == monitor_data['name']
+    assert body['is_enabled'] is True
+    assert body['check_interval_seconds'] == monitor_data['check_interval_seconds']
+    assert body['timeout_seconds'] == monitor_data['timeout_seconds']
+    assert body['expected_status_code'] == monitor_data['expected_status_code']
+    assert monitor.is_enabled is True
+    
 
 def test_update_monitor_rejects_conflicting_configuration(client, db_session):
     assert False

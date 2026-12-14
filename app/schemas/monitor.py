@@ -56,6 +56,8 @@ class MonitorUpdate(BaseModel):
     timeout_seconds : int | None = Field(default = None, ge=1)
     expected_status_code : int | None = Field(default = None, ge = 200, le = 599)
     is_enabled : bool | None = Field(default = None)
+
+    # Validates name
     @field_validator('name', mode='before')
     @classmethod
     def ensure_name(cls, value : Any) -> Any:
