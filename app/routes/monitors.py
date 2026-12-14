@@ -7,6 +7,13 @@ from sqlalchemy import select
 from app.models.monitor import Monitor
 from typing import Annotated
 
+"""
+    Routes for the monitor:
+    Post - creates a new monitor
+    Read - Returns a list of monitors (limit of 10)
+    Get - Returns a monitor based on the id
+    Patch - Returns the same monitor (altered and refreshed)
+"""
 
 router = APIRouter() 
 

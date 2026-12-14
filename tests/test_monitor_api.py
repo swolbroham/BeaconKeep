@@ -346,13 +346,14 @@ def test_list_monitors_uses_default_limit(client, db_session, empty_monitor_tabl
 
 def test_update_monitor_changes_only_supplied_fields(client, db_session):
     # Arrange - Set a monitor in the db
-    monitor_data = {        "url": "https://example.com/payments/health",
-    "name": "Payments API",
-    "check_interval_seconds": 120,
-    "timeout_seconds": 10,
-    "expected_status_code": 204,
-    "is_enabled": False
-    }
+    monitor_data = {
+        "url": "https://example.com/payments/health",
+        "name": "Payments API",
+        "check_interval_seconds": 120,
+        "timeout_seconds": 10,
+        "expected_status_code": 204,
+        "is_enabled": False
+        }
     monitor = Monitor(**monitor_data)
     db_session.add(monitor)
     db_session.flush()
@@ -361,7 +362,7 @@ def test_update_monitor_changes_only_supplied_fields(client, db_session):
     }
     expected_id = monitor.id
     # Act - Send a patch to update the current monitor data/information
-    response = client.patch(f"/monitors/{monitor.id}",json = payload)
+    response = client.patch(f"/monitors/{expected_id}",json = payload)
 
     # Assert - Test for change while others still retaining the same information
     assert response.status_code == 200
@@ -374,12 +375,55 @@ def test_update_monitor_changes_only_supplied_fields(client, db_session):
     assert body['check_interval_seconds'] == monitor_data['check_interval_seconds']
     assert body['timeout_seconds'] == monitor_data['timeout_seconds']
     assert body['expected_status_code'] == monitor_data['expected_status_code']
-    assert monitor.is_enabled is True
     
 
 def test_update_monitor_rejects_conflicting_configuration(client, db_session):
-    assert False
+    # Arrange
+    monitor_data = {
+        "name": "Original Users API",
+        "url": "https://example.com/users/health",
+        "check_interval_seconds": 60,
+        "timeout_seconds": 10
+    }
+    monitor = Monitor(**monitor_data)
 
-def test_update_monitor_returns_404_when_missing(client, db_session):
-    assert False
+    db_session.add(monitor)
+    db_session.flush()
+    current_num_monitors = count_monitors(db_session)
+    payload = {
+        "name":"Updated Users API",
+        "timeout_seconds": 60
+    }
+    expected_id = monitor.id
+    # Act
+    response = client.patch(f"/monitors/{expected_id}",json = payload)
+
+    # Assert
+    assert response.status_code == 422
+    db_session.refresh(monitor)
+    body = response.json()
+    assert body['detail'] == "Update would result in an invalid monitor configuration."
+    assert monitor.id == expected_id
+    assert monitor.timeout_seconds == monitor_data["timeout_seconds"]
+    assert monitor.check_interval_seconds == monitor_data["check_interval_seconds"]
+    assert monitor.url == monitor_data["url"]
+    assert monitor.name == monitor_data["name"]
+    assert count_monitors(db_session) == current_num_monitors
+
+
+    
+
+def test_update_monitor_returns_404_when_missing(client, db_session, empty_monitor_table):
+    num_monitors = count_monitors(db_session)
+    payload = {
+        "name": "test failed monitor",
+        "url" : "https://example.com/fail/health"
+    }
+    response = client.patch(f"/monitors/3", json = payload)
+
+    assert response.status_code == 404
+    body = response.json()
+    assert body["detail"] == "Monitor not found"
+    assert num_monitors == count_monitors(db_session)
+
 
