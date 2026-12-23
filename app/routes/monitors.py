@@ -17,6 +17,18 @@ from typing import Annotated
 
 router = APIRouter() 
 
+def get_monitor_or_404(monitor_id: int, db:Session) -> Monitor:
+    '''
+        get_monitor_or_404
+        params:
+            monitor_id : int - id of monitor to check
+            db : Session - database being looked through
+    '''
+    monitor = db.get(Monitor, monitor_id)
+    if monitor is None: 
+        raise HTTPException(404, detail = "Monitor not found")
+    return monitor
+
 # Returns 201 on successful creation
 @router.post("/monitors", response_model = MonitorRead, status_code = 201)
 def create_monitor(monitor_in: MonitorCreate, db:Annotated[Session, Depends(get_db)]):
@@ -48,19 +60,13 @@ def read_monitors(
 
 @router.get("/monitors/{monitor_id}", response_model = MonitorRead)
 def read_monitor(monitor_id : int,  db:Annotated[Session, Depends(get_db)]):
-    monitor = db.get(Monitor, monitor_id)
-    if monitor is None: 
-        raise HTTPException(404, detail = "Monitor not found")
-    return monitor
+    return get_monitor_or_404(monitor_id, db)
 
 
 
 @router.patch("/monitors/{monitor_id}", response_model= MonitorRead)
 def update_monitor(monitor_id : int, monitor_in : MonitorUpdate,  db:Annotated[Session, Depends(get_db)]):
-    monitor = db.get(Monitor, monitor_id)
-    if monitor is None: 
-        raise HTTPException(404, detail = "Monitor not found")
-
+    monitor = get_monitor_or_404(monitor_id, db)
     stored_values = {
         "name":monitor.name,
         "url": monitor.url,
@@ -90,3 +96,9 @@ def update_monitor(monitor_id : int, monitor_in : MonitorUpdate,  db:Annotated[S
     db.refresh(monitor)
     
     return monitor
+
+@router.delete("/monitors/{monitor_id}", status_code = 204)
+def delete_monitor(monitor_id : int, db:Annotated[Session, Depends(get_db)]):
+    monitor = get_monitor_or_404(monitor_id, db)
+    db.delete(monitor)
+    db.commit() # commit and flush the session
