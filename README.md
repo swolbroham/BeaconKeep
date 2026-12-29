@@ -20,12 +20,12 @@ BeaconKeep can store and update monitor configurations. Adding deletion will com
 - [x] List monitors with limit and offset pagination (`GET /monitors`)
 - [x] Update selected settings and reject conflicting changes (`PATCH /monitors/{monitor_id}`)
 - [x] Test creation, retrieval, pagination, and partial updates
-- [ ] Delete a monitor (`DELETE /monitors/{monitor_id}`)
-- [ ] Test deletion, missing and invalid IDs, and preservation of other monitors
+- [x] Delete a monitor (`DELETE /monitors/{monitor_id}`)
+- [x] Test deletion, missing and invalid IDs, and preservation of other monitors
 
 ### Monitoring and alerts
 
-- [ ] Define the `CheckResult` model and create its database migration
+- [x] Define the `CheckResult` model and create its database migration
 - [ ] Run HTTP checks with HTTPX and compare responses with the expected status code
 - [ ] Record response times, timeouts, and failures in the check history
 - [ ] Schedule checks for enabled monitors at their configured intervals
