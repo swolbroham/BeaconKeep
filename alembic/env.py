@@ -1,6 +1,7 @@
 from logging.config import fileConfig
 from app.db.base import Base
 from app.models.monitor import Monitor
+from app.models.check_result import CheckResult
 from sqlalchemy import engine_from_config
 from sqlalchemy import pool
 
